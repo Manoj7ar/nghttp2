@@ -363,6 +363,12 @@ void copy_headers_to_nva_internal(std::vector<nghttp2_nv> &nva,
     case HD_TRANSFER_ENCODING:
     case HD_UPGRADE:
       continue;
+    case HD_CONTENT_LENGTH:
+    case HD_TRAILER:
+      if (flags & HDOP_STRIP_FORBIDDEN_TRAILERS) {
+        continue;
+      }
+      break;
     case HD_COOKIE:
       if (!(flags & HDOP_ADD_COOKIE)) {
         continue;
@@ -479,13 +485,21 @@ void build_http1_headers_from_headers(DefaultMemchunks *buf,
     case HD_SERVER:
     case HD_UPGRADE:
       continue;
+    case HD_CONTENT_LENGTH:
+    case HD_TE:
+    case HD_TRAILER:
+      if (flags & HDOP_STRIP_FORBIDDEN_TRAILERS) {
+        continue;
+      }
+      break;
     case HD_EARLY_DATA:
       if (flags & HDOP_STRIP_EARLY_DATA) {
         continue;
       }
       break;
     case HD_TRANSFER_ENCODING:
-      if (flags & HDOP_STRIP_TRANSFER_ENCODING) {
+      if ((flags & HDOP_STRIP_TRANSFER_ENCODING) ||
+          (flags & HDOP_STRIP_FORBIDDEN_TRAILERS)) {
         continue;
       }
       break;

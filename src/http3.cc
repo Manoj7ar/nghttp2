@@ -55,6 +55,12 @@ void copy_headers_to_nva_internal(std::vector<nghttp3_nv> &nva,
     case http2::HD_TRANSFER_ENCODING:
     case http2::HD_UPGRADE:
       continue;
+    case http2::HD_CONTENT_LENGTH:
+    case http2::HD_TRAILER:
+      if (flags & http2::HDOP_STRIP_FORBIDDEN_TRAILERS) {
+        continue;
+      }
+      break;
     case http2::HD_EARLY_DATA:
       if (flags & http2::HDOP_STRIP_EARLY_DATA) {
         continue;

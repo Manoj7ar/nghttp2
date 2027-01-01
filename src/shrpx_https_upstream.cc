@@ -1478,8 +1478,9 @@ HttpsUpstream::on_downstream_body_complete(Downstream *downstream) {
       output->append("0\r\n\r\n"sv);
     } else {
       output->append("0\r\n"sv);
-      http2::build_http1_headers_from_headers(output, trailers,
-                                              http2::HDOP_STRIP_ALL);
+      http2::build_http1_headers_from_headers(
+        output, trailers,
+        http2::HDOP_STRIP_ALL | http2::HDOP_STRIP_FORBIDDEN_TRAILERS);
       output->append("\r\n"sv);
     }
 

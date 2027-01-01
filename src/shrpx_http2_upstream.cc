@@ -1406,7 +1406,9 @@ nghttp2_ssize downstream_data_read_callback(nghttp2_session *session,
       if (!trailers.empty()) {
         std::vector<nghttp2_nv> nva;
         nva.reserve(trailers.size());
-        http2::copy_headers_to_nva_nocopy(nva, trailers, http2::HDOP_STRIP_ALL);
+        http2::copy_headers_to_nva_nocopy(
+          nva, trailers,
+          http2::HDOP_STRIP_ALL | http2::HDOP_STRIP_FORBIDDEN_TRAILERS);
         if (!nva.empty()) {
           rv =
             nghttp2_submit_trailer(session, stream_id, nva.data(), nva.size());

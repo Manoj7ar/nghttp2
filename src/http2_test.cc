@@ -217,6 +217,26 @@ void test_http2_copy_headers_to_nva(void) {
                                (nv.flags & NGHTTP2_NV_FLAG_NO_INDEX) != 0};
             }) |
               std::ranges::to<std::vector>());
+
+  static auto trailer_headers = std::to_array<HeaderRef>({
+    {"content-length"sv, "5"sv, false, http2::HD_CONTENT_LENGTH},
+    {"te"sv, "trailers"sv, false, http2::HD_TE},
+    {"trailer"sv, "x-foo"sv, false, http2::HD_TRAILER},
+    {"x-foo"sv, "bar"sv},
+  });
+
+  nva.clear();
+  http2::copy_headers_to_nva(nva, trailer_headers, http2::HDOP_NONE);
+  assert_eq(3, nva.size());
+  check_nv(trailer_headers[0], &nva[0]);
+  check_nv(trailer_headers[2], &nva[1]);
+  check_nv(trailer_headers[3], &nva[2]);
+
+  nva.clear();
+  http2::copy_headers_to_nva(nva, trailer_headers,
+                             http2::HDOP_STRIP_FORBIDDEN_TRAILERS);
+  assert_eq(1, nva.size());
+  check_nv(trailer_headers[3], &nva[0]);
 }
 
 void test_http2_build_http1_headers_from_headers(void) {
@@ -251,6 +271,31 @@ void test_http2_build_http1_headers_from_headers(void) {
   http2::build_http1_headers_from_headers(&buf, headers2,
                                           http2::HDOP_STRIP_ALL);
   assert_eq(0, buf.rleft());
+
+  static auto trailer_headers = std::to_array<HeaderRef>({
+    {"content-length"sv, "5"sv, false, http2::HD_CONTENT_LENGTH},
+    {"te"sv, "trailers"sv, false, http2::HD_TE},
+    {"transfer-encoding"sv, "chunked"sv, false, http2::HD_TRANSFER_ENCODING},
+    {"trailer"sv, "x-foo"sv, false, http2::HD_TRAILER},
+    {"x-foo"sv, "bar"sv},
+  });
+
+  buf.reset();
+  http2::build_http1_headers_from_headers(&buf, trailer_headers,
+                                          http2::HDOP_NONE);
+  hdrs = std::string(buf.head->pos, buf.head->last);
+  assert_eq("Content-Length: 5\r\n"
+            "Te: trailers\r\n"
+            "Transfer-Encoding: chunked\r\n"
+            "Trailer: x-foo\r\n"
+            "X-Foo: bar\r\n",
+            hdrs);
+
+  buf.reset();
+  http2::build_http1_headers_from_headers(
+    &buf, trailer_headers, http2::HDOP_STRIP_FORBIDDEN_TRAILERS);
+  hdrs = std::string(buf.head->pos, buf.head->last);
+  assert_eq("X-Foo: bar\r\n", hdrs);
 }
 
 namespace {

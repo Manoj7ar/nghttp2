@@ -1530,7 +1530,9 @@ Http3Upstream::on_downstream_body_complete(Downstream *downstream) {
     if (!trailers.empty()) {
       std::vector<nghttp3_nv> nva;
       nva.reserve(trailers.size());
-      http3::copy_headers_to_nva_nocopy(nva, trailers, http2::HDOP_STRIP_ALL);
+      http3::copy_headers_to_nva_nocopy(
+        nva, trailers,
+        http2::HDOP_STRIP_ALL | http2::HDOP_STRIP_FORBIDDEN_TRAILERS);
       if (!nva.empty()) {
         auto rv = nghttp3_conn_submit_trailers(
           httpconn_, downstream->get_stream_id(), nva.data(), nva.size());

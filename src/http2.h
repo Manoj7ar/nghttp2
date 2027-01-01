@@ -226,6 +226,10 @@ enum HeaderBuildOp {
   // Cookie header field should be added as is.  Only works with
   // copy_headers_to_nva family functions.
   HDOP_ADD_COOKIE = 1 << 8,
+  // Strip trailer fields that RFC 9110 Section 6.5.1 forbids:
+  // Content-Length, TE, Transfer-Encoding, and Trailer.  Use this
+  // when serializing trailer fields.
+  HDOP_STRIP_FORBIDDEN_TRAILERS = 1 << 9,
 };
 
 // Appends headers in |headers| to |nv|.  |headers| must be indexed
